@@ -1,3 +1,16 @@
+const fs = require('fs');
+const envPath = require('path').join(__dirname, '.env');
+if (fs.existsSync(envPath)) {
+  fs.readFileSync(envPath, 'utf8').split(/\r?\n/).forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || !trimmed.includes('=')) return;
+    const idx = trimmed.indexOf('=');
+    const k = trimmed.slice(0, idx).trim();
+    const v = trimmed.slice(idx + 1).trim();
+    if (!(k in process.env)) process.env[k] = v;
+  });
+}
+
 const express = require('express')
 const app = express()
 const mustacheExpress = require('mustache-express')
@@ -8,9 +21,9 @@ const session = require('express-session')
 const path = require('path')
 const { log } = require('console')
 
-const PORT = 3000
+const PORT = process.env.PORT || 3000
 const SALT_ROUNDS = 10
-const CONNECTION_STRING = "REDACTED_SECRET"
+const CONNECTION_STRING = process.env.DATABASE_URL
 
 const VIEWS_PATH = path.join(__dirname, '/views')
 
@@ -21,7 +34,7 @@ app.set('views', VIEWS_PATH)
 app.set('view engine', 'mustache')
 
 app.use(session({
-    secret: 'REDACTED_SECRET',
+    secret: process.env.SESSION_SECRET || 'dev-session-secret',
     resave: false,
     saveUninitialized: false,
 }))
